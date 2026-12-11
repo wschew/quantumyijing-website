@@ -529,10 +529,17 @@
           <form id="emailOutreachForm" class="filter-grid">
             <label>Campaign code <input name="campaign" placeholder="27LN31-INVITE" required></label>
             <label>Product SKU <input name="sku" placeholder="27LN31" required></label>
-            <button type="submit">Preview recipients</button>
+            <label>Message step <select name="step"><option>Invitation</option><option>Reminder</option></select></label>
+            <button class="primary-button" type="submit">Preview recipients</button>
           </form>
           <p id="emailOutreachStatus" role="status"></p>
           <ul id="emailOutreachRecipients"></ul>
+          <form id="emailOutreachTemplate" hidden>
+            <h3>Email template</h3>
+            <label>Subject <input name="subject" maxlength="200" required></label>
+            <label>Message <textarea name="body" rows="7" maxlength="12000" required></textarea></label>
+            <button class="primary-button" type="submit">Save template</button>
+          </form>
           <form id="emailOutreachRecord" class="filter-grid" hidden>
             <label>Recipient email <input name="email" type="email" required></label>
             <label>Send result <select name="status"><option>Sent</option><option>Failed</option></select></label>

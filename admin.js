@@ -3354,6 +3354,7 @@ async function loadWhatsAppConversation(phone) {
   $('studentsTab').addEventListener('click', () => switchModule('students'));
   const emailOutreachForm = $('emailOutreachForm');
   const emailOutreachRecord = $('emailOutreachRecord');
+  const emailOutreachTemplate = $('emailOutreachTemplate');
   let emailOutreachSelection = null;
 
   function renderEmailOutreach(data) {
@@ -3367,6 +3368,7 @@ async function loadWhatsAppConversation(phone) {
   emailOutreachForm.addEventListener('input', () => {
     emailOutreachSelection = null;
     emailOutreachRecord.hidden = true;
+    emailOutreachTemplate.hidden = true;
     $('emailOutreachRecipients').replaceChildren();
     $('emailOutreachHistory').replaceChildren();
     $('emailOutreachStatus').textContent = '';
@@ -3377,14 +3379,40 @@ async function loadWhatsAppConversation(phone) {
     const selection = Object.fromEntries(new FormData(emailOutreachForm));
     emailOutreachSelection = selection;
     emailOutreachRecord.hidden = true;
+    emailOutreachTemplate.hidden = true;
     try {
       const response = await api(`/api/admin/email-outreach?${new URLSearchParams(selection)}`);
       const data = await response.json();
       if (emailOutreachSelection !== selection) return;
       renderEmailOutreach(data);
       emailOutreachRecord.hidden = false;
+      emailOutreachTemplate.elements.subject.value = data.template?.subject || '';
+      emailOutreachTemplate.elements.body.value = data.template?.body || '';
+      emailOutreachTemplate.hidden = false;
     } catch (error) {
       if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    }
+  });
+
+  emailOutreachTemplate.addEventListener('submit', async event => {
+    event.preventDefault();
+    const selection = emailOutreachSelection;
+    if (!selection) return;
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      const response = await api('/api/admin/email-outreach', {
+        method: 'POST',
+        body: JSON.stringify({...selection, action: 'template', ...Object.fromEntries(new FormData(emailOutreachTemplate))})
+      });
+      const data = await response.json();
+      if (emailOutreachSelection !== selection) return;
+      renderEmailOutreach(data);
+      $('emailOutreachStatus').textContent += ' · Template saved';
+    } catch (error) {
+      if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    } finally {
+      button.disabled = false;
     }
   });
 
