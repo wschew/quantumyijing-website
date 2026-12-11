@@ -3352,6 +3352,64 @@ async function loadWhatsAppConversation(phone) {
   );
 
   $('studentsTab').addEventListener('click', () => switchModule('students'));
+  const emailOutreachForm = $('emailOutreachForm');
+  const emailOutreachRecord = $('emailOutreachRecord');
+  let emailOutreachSelection = null;
+
+  function renderEmailOutreach(data) {
+    $('emailOutreachRecipients').innerHTML = data.recipients.map(({email}) => `<li>${esc(email)}</li>`).join('');
+    $('emailOutreachHistory').innerHTML = data.history.map(row =>
+      `<li>${esc(row.email)} · ${esc(row.status)} · ${esc(row.recorded_at)} UTC</li>`
+    ).join('');
+    $('emailOutreachStatus').textContent = `${data.recipients.length} eligible email recipients`;
+  }
+
+  emailOutreachForm.addEventListener('input', () => {
+    emailOutreachSelection = null;
+    emailOutreachRecord.hidden = true;
+    $('emailOutreachRecipients').replaceChildren();
+    $('emailOutreachHistory').replaceChildren();
+    $('emailOutreachStatus').textContent = '';
+  });
+
+  emailOutreachForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const selection = Object.fromEntries(new FormData(emailOutreachForm));
+    emailOutreachSelection = selection;
+    emailOutreachRecord.hidden = true;
+    try {
+      const response = await api(`/api/admin/email-outreach?${new URLSearchParams(selection)}`);
+      const data = await response.json();
+      if (emailOutreachSelection !== selection) return;
+      renderEmailOutreach(data);
+      emailOutreachRecord.hidden = false;
+    } catch (error) {
+      if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    }
+  });
+
+  emailOutreachRecord.addEventListener('submit', async event => {
+    event.preventDefault();
+    const selection = emailOutreachSelection;
+    if (!selection) return;
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      const response = await api('/api/admin/email-outreach', {
+        method: 'POST',
+        body: JSON.stringify({...selection, ...Object.fromEntries(new FormData(emailOutreachRecord))})
+      });
+      const data = await response.json();
+      if (emailOutreachSelection !== selection) return;
+      emailOutreachRecord.reset();
+      renderEmailOutreach(data);
+    } catch (error) {
+      if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $('marketingTab').addEventListener('click', () => switchModule('marketing'));
   $('contentStudioTab').addEventListener(
     'click',

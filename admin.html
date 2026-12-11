@@ -523,6 +523,25 @@
           <article><span>Failure Rate</span><strong id="waMarketingStatFailureRate">—</strong></article>
         </section>
 
+        <section class="panel records-panel">
+          <h2>Email outreach</h2>
+          <p>Preview opted-in contacts who have no matching paid order or recorded send for this promotion.</p>
+          <form id="emailOutreachForm" class="filter-grid">
+            <label>Campaign code <input name="campaign" placeholder="27LN31-INVITE" required></label>
+            <label>Product SKU <input name="sku" placeholder="27LN31" required></label>
+            <button type="submit">Preview recipients</button>
+          </form>
+          <p id="emailOutreachStatus" role="status"></p>
+          <ul id="emailOutreachRecipients"></ul>
+          <form id="emailOutreachRecord" class="filter-grid" hidden>
+            <label>Recipient email <input name="email" type="email" required></label>
+            <label>Send result <select name="status"><option>Sent</option><option>Failed</option></select></label>
+            <button type="submit">Record send result</button>
+          </form>
+          <h3>Send history</h3>
+          <ul id="emailOutreachHistory"></ul>
+        </section>
+
         <section id="whatsappMarketingCampaignManager" class="panel records-panel">
     <div class="panel-heading">
       <div>
