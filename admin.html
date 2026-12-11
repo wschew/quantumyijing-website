@@ -525,10 +525,10 @@
 
         <section class="panel records-panel">
           <h2>Email outreach</h2>
-          <p>Preview opted-in contacts who have no matching paid order or recorded send for this promotion.</p>
+          <p>Preview contacts with an email opt-in and a CRM record dated 1 November 2026 or later (Malaysia time). Paid orders and recorded sends are excluded.</p>
           <form id="emailOutreachForm" class="filter-grid">
-            <label>Campaign code <input name="campaign" placeholder="27LN31-INVITE" required></label>
-            <label>Product SKU <input name="sku" placeholder="27LN31" required></label>
+            <label>Campaign code <input name="campaign" value="27LN31" required></label>
+            <label>Product SKU <input name="sku" value="27LN31" required></label>
             <label>Message step <select name="step"><option>Invitation</option><option>Reminder</option></select></label>
             <button class="primary-button" type="submit">Preview recipients</button>
           </form>
@@ -540,11 +540,22 @@
             <label>Message <textarea name="body" rows="7" maxlength="12000" required></textarea></label>
             <button class="primary-button" type="submit">Save template</button>
           </form>
+          <form id="emailOutreachSchedule" class="filter-grid" hidden>
+            <label>Planned review time (Malaysia)
+              <input name="localTime" type="datetime-local" required>
+            </label>
+            <button class="secondary-button" type="submit">Save review time</button>
+            <p id="emailOutreachScheduleStatus">A planned review time does not send email.</p>
+          </form>
           <form id="emailOutreachRecord" class="filter-grid" hidden>
             <label>Recipient email <input name="email" type="email" required></label>
             <label>Send result <select name="status"><option>Sent</option><option>Failed</option></select></label>
             <button type="submit">Record send result</button>
           </form>
+          <div id="emailOutreachDelivery" hidden>
+            <p id="emailOutreachSender"></p>
+            <button id="emailOutreachSend" class="primary-button" type="button">Send next batch</button>
+          </div>
           <h3>Send history</h3>
           <ul id="emailOutreachHistory"></ul>
         </section>

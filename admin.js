@@ -3355,20 +3355,37 @@ async function loadWhatsAppConversation(phone) {
   const emailOutreachForm = $('emailOutreachForm');
   const emailOutreachRecord = $('emailOutreachRecord');
   const emailOutreachTemplate = $('emailOutreachTemplate');
+  const emailOutreachSchedule = $('emailOutreachSchedule');
   let emailOutreachSelection = null;
+  let emailOutreachBatch = [];
+  const emailOutreachSend = $('emailOutreachSend');
 
   function renderEmailOutreach(data) {
+    emailOutreachBatch = data.recipients.slice(0, 10).map(({email}) => email);
+    $('emailOutreachDelivery').hidden = false;
+    $('emailOutreachSender').textContent = data.canSend
+      ? data.sender
+      : `Sender: ${data.sender}. Live sending is unavailable here.`;
+    emailOutreachSend.hidden = !data.canSend || !emailOutreachBatch.length;
+    emailOutreachSend.textContent = `Send next ${emailOutreachBatch.length}`;
     $('emailOutreachRecipients').innerHTML = data.recipients.map(({email}) => `<li>${esc(email)}</li>`).join('');
     $('emailOutreachHistory').innerHTML = data.history.map(row =>
-      `<li>${esc(row.email)} · ${esc(row.status)} · ${esc(row.recorded_at)} UTC</li>`
+      `<li>${esc(row.email)} · ${esc(row.status)} · ${row.recorded_at ? esc(row.recorded_at) + ' UTC' : ''}</li>`
     ).join('');
     $('emailOutreachStatus').textContent = `${data.recipients.length} eligible email recipients`;
+    const planned = data.scheduledAt ? new Date(Date.parse(data.scheduledAt) + 28800000).toISOString().slice(0, 16) : '';
+    emailOutreachSchedule.elements.localTime.value = planned;
+    $('emailOutreachScheduleStatus').textContent = planned
+      ? `Planned review: ${planned.replace('T', ' ')} MYT. No email is scheduled to send.`
+      : 'A planned review time does not send email.';
   }
 
   emailOutreachForm.addEventListener('input', () => {
     emailOutreachSelection = null;
     emailOutreachRecord.hidden = true;
     emailOutreachTemplate.hidden = true;
+    emailOutreachSchedule.hidden = true;
+    $('emailOutreachDelivery').hidden = true;
     $('emailOutreachRecipients').replaceChildren();
     $('emailOutreachHistory').replaceChildren();
     $('emailOutreachStatus').textContent = '';
@@ -3380,6 +3397,8 @@ async function loadWhatsAppConversation(phone) {
     emailOutreachSelection = selection;
     emailOutreachRecord.hidden = true;
     emailOutreachTemplate.hidden = true;
+    emailOutreachSchedule.hidden = true;
+    $('emailOutreachDelivery').hidden = true;
     try {
       const response = await api(`/api/admin/email-outreach?${new URLSearchParams(selection)}`);
       const data = await response.json();
@@ -3389,6 +3408,7 @@ async function loadWhatsAppConversation(phone) {
       emailOutreachTemplate.elements.subject.value = data.template?.subject || '';
       emailOutreachTemplate.elements.body.value = data.template?.body || '';
       emailOutreachTemplate.hidden = false;
+      emailOutreachSchedule.hidden = false;
     } catch (error) {
       if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
     }
@@ -3411,6 +3431,52 @@ async function loadWhatsAppConversation(phone) {
       $('emailOutreachStatus').textContent += ' · Template saved';
     } catch (error) {
       if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  emailOutreachSend.addEventListener('click', async () => {
+    const selection = emailOutreachSelection;
+    const emails = emailOutreachBatch;
+    if (!selection || !emails.length) return;
+    if (!window.confirm(`Send the ${selection.step.toLowerCase()} to the first ${emails.length} eligible contacts shown?`)) return;
+    emailOutreachSend.disabled = true;
+    try {
+      const response = await api('/api/admin/email-outreach', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...selection, action: 'send', emails,
+          ...Object.fromEntries(new FormData(emailOutreachTemplate))
+        })
+      });
+      const data = await response.json();
+      if (emailOutreachSelection !== selection) return;
+      renderEmailOutreach(data);
+      const {sent, held, skipped} = data.sendResult;
+      $('emailOutreachStatus').textContent += ` · ${sent} accepted by Resend, ${held} need delivery review, ${skipped} skipped`;
+    } catch (error) {
+      if (emailOutreachSelection === selection) $('emailOutreachStatus').textContent = error.message;
+    } finally {
+      emailOutreachSend.disabled = false;
+    }
+  });
+
+  emailOutreachSchedule.addEventListener('submit', async event => {
+    event.preventDefault();
+    const selection = emailOutreachSelection;
+    if (!selection) return;
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      const response = await api('/api/admin/email-outreach', {
+        method: 'POST',
+        body: JSON.stringify({...selection, action: 'schedule', localTime: emailOutreachSchedule.elements.localTime.value})
+      });
+      const data = await response.json();
+      if (emailOutreachSelection === selection) renderEmailOutreach(data);
+    } catch (error) {
+      if (emailOutreachSelection === selection) $('emailOutreachScheduleStatus').textContent = error.message;
     } finally {
       button.disabled = false;
     }
